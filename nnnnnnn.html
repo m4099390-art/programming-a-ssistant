@@ -1,0 +1,1151 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>مساعد البرمجة — محرر الأكواد</title>
+
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <!-- CodeMirror CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
+
+  <style>
+    :root{
+      --bg: #0f1720;
+      --panel: #0b1220;
+      --muted: #9aa4b2;
+      --text: #e6eef6;
+      --accent: #6ee7b7;
+      --danger: #ff7b7b;
+      --glass: rgba(255,255,255,0.03);
+      --radius: 12px;
+      --gap: 18px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace;
+    }
+
+    /* Light theme variables */
+    body.light{
+      --bg: #f6fafc;
+      --panel: #ffffff;
+      --muted: #4b5563;
+      --text: #0b1220;
+      --accent: #0b84ff;
+      --danger: #dc2626;
+      --glass: rgba(11,18,32,0.03);
+    }
+
+    html,body{
+      height:100%;
+      margin:0;
+      font-family: "Cairo", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background:linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--bg) 90%, transparent));
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    /* App container */
+    .app {
+      max-width: 1200px;
+      margin: 28px auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: var(--gap);
+      align-items: stretch;
+    }
+
+    /* Header */
+    .header {
+      grid-column: 1 / -1;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:6px;
+    }
+    .brand {
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+    .logo {
+      width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#8be7ff);
+      box-shadow: 0 6px 20px rgba(2,6,23,0.6);
+      display:flex;align-items:center;justify-content:center;font-weight:700;color:#072233;
+      font-family:var(--mono);
+    }
+    .title {
+      font-size:16px;font-weight:600;
+      letter-spacing:0.2px;
+    }
+    .subtitle {
+      font-size:12px;color:var(--muted);margin-top:-4px;
+    }
+
+    /* Controls */
+    .controls { display:flex;gap:10px;align-items:center; }
+    .btn {
+      background:var(--panel);
+      color:var(--text);
+      padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);
+      cursor:pointer;font-weight:600;font-size:13px;
+      box-shadow: 0 6px 18px rgba(2,6,23,0.5);
+      transition: all 0.2s ease;
+    }
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(2,6,23,0.7);
+    }
+    .btn:active {
+      transform: translateY(0);
+    }
+    .btn.ghost { background:transparent;border:1px dashed rgba(255,255,255,0.04); }
+    .btn.primary { background:linear-gradient(90deg,var(--accent), #7de6ff); color:#04202a; }
+
+    .theme-toggle {
+      display:flex;align-items:center;gap:8px;padding:8px;border-radius:10px;background:var(--panel);
+    }
+
+    /* Panels */
+    .panel {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 92%, transparent), var(--panel));
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+      display:flex;
+      flex-direction:column;
+      min-height:540px;
+      gap:12px;
+      overflow:hidden;
+    }
+
+    /* Editor top bar */
+    .editor-top {
+      display:flex;align-items:center;gap:12px;justify-content:space-between;
+    }
+    .left-controls { display:flex; gap:10px; align-items:center; }
+    .select, .small-input {
+      background:transparent;border:1px solid rgba(255,255,255,0.05); padding:8px;border-radius:8px;color:var(--text);
+      font-weight:600;
+    }
+
+    /* Editor area */
+    #editor {
+      border-radius:10px;
+      overflow:hidden;
+      flex:1;
+      border:1px solid rgba(255,255,255,0.03);
+      min-height: 300px;
+    }
+
+    /* CodeMirror customization */
+    .CodeMirror {
+      height: 100%;
+      font-family: var(--mono);
+      font-size: 13px;
+      background: var(--panel) !important;
+      color: var(--text) !important;
+    }
+
+    .CodeMirror-gutters {
+      background: color-mix(in srgb, var(--panel) 90%, transparent) !important;
+      border: none !important;
+    }
+
+    .CodeMirror-linenumber {
+      color: var(--muted) !important;
+    }
+
+    /* Output / right panel */
+    .tabs {
+      display:flex;gap:8px;
+      border-bottom:1px solid rgba(255,255,255,0.03);
+      padding-bottom:8px;
+    }
+    .tab {
+      padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:700;background:transparent;color:var(--muted);
+      transition: all 0.2s ease;
+    }
+    .tab.active { background:linear-gradient(90deg,var(--accent), color-mix(in srgb,var(--accent) 60%, transparent)); color:#04202a; }
+    .tab:hover:not(.active) {
+      background: var(--glass);
+    }
+
+    .output-body {
+      flex:1; overflow:auto; padding-top:12px;
+    }
+
+    .output-panel {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 96%, transparent), transparent);
+      border-radius:10px;padding:12px;border:1px solid rgba(255,255,255,0.02);
+      font-family:var(--mono); color:var(--text); white-space:pre-wrap; font-size:13px;
+    }
+
+    /* Chat UI */
+    .chat {
+      display:flex;flex-direction:column;gap:12px;height:100%;
+    }
+    .messages { flex:1; overflow:auto; display:flex;flex-direction:column; gap:10px; padding-right:6px; }
+    .msg { padding:10px 12px;border-radius:10px;max-width:100%;line-height:1.45; }
+    .msg.user { align-self:flex-end; background:linear-gradient(90deg,var(--accent), color-mix(in srgb,var(--accent) 60%, transparent)); color:#04202a; font-weight:700; }
+    .msg.ai { align-self:flex-start; background:var(--glass); color:var(--text); border:1px solid rgba(255,255,255,0.02); font-weight:500; }
+
+    /* Code blocks in AI responses */
+    .ai-code { 
+      background: #021016; 
+      color:#9fffdc; 
+      padding:10px;
+      border-radius:8px; 
+      font-family:var(--mono); 
+      overflow:auto; 
+      border:1px solid rgba(255,255,255,0.04);
+      margin: 8px 0;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    body.light .ai-code { background:#0b1220;color:#dff6ff; border-color: rgba(2,6,23,0.06); }
+
+    /* Replace button inside chat */
+    .replace-btn { 
+      margin-top:8px; 
+      display:inline-block; 
+      padding:6px 10px;
+      border-radius:8px;
+      background:var(--accent); 
+      color:#04202a; 
+      font-weight:700; 
+      cursor:pointer;
+      border: none;
+      font-size: 11px;
+      transition: all 0.2s ease;
+    }
+    .replace-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    /* Loading spinner */
+    .loading {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: var(--accent);
+      animation: spin 1s ease-in-out infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Status messages */
+    .status-msg {
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin: 4px 0;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-msg.success {
+      background: rgba(110, 231, 183, 0.1);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+    }
+    .status-msg.error {
+      background: rgba(255, 123, 123, 0.1);
+      border: 1px solid var(--danger);
+      color: var(--danger);
+    }
+
+    /* Responsive */
+    @media (max-width: 980px){
+      .app { grid-template-columns: 1fr; padding:12px; }
+      .panel { min-height:420px; }
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--muted);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
+    }
+
+    textarea {
+      background: var(--glass);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 8px;
+      padding: 10px;
+      color: var(--text);
+      font-family: inherit;
+      resize: vertical;
+      min-height: 40px;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* RTL support */
+    [dir="rtl"] .brand {
+      flex-direction: row-reverse;
+    }
+    [dir="rtl"] .controls {
+      flex-direction: row-reverse;
+    }
+    [dir="rtl"] .left-controls {
+      flex-direction: row-reverse;
+    }
+    [dir="rtl"] .editor-top {
+      flex-direction: row-reverse;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand">
+        <div class="logo">PA</div>
+        <div>
+          <div class="title">مساعد البرمجة</div>
+          <div class="subtitle">محرر أكواد تفاعلي مع الذكاء الاصطناعي — تشغيل · فحص · شرح</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="theme-toggle" title="تبديل المظهر">
+          <label style="font-weight:700;font-size:13px;margin-right:8px;color:var(--muted)">المظهر</label>
+          <button id="toggleTheme" class="btn ghost">تبديل</button>
+        </div>
+
+        <button id="shareLink" class="btn">مشاركة</button>
+      </div>
+    </div>
+
+    <!-- Left: Editor -->
+    <div class="panel" aria-label="لوحة المحرر">
+      <div class="editor-top">
+        <div class="left-controls">
+          <select id="langSelect" class="select" title="اللغة">
+            <option value="python">Python</option>
+            <option value="javascript">JavaScript (Node)</option>
+          </select>
+
+          <button id="runBtn" class="btn primary">تشغيل</button>
+          <button id="checkBtn" class="btn">فحص الأخطاء</button>
+          <button id="clearBtn" class="btn ghost">مسح</button>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="font-size:12px;color:var(--muted);">المهلة الزمنية:</div>
+          <input id="timeoutInput" class="small-input" style="width:70px" value="5" />
+        </div>
+      </div>
+
+      <div id="editor" role="region" aria-label="محرر الأكواد">
+        <textarea id="codeEditor" style="width:100%;height:100%;border:none;background:var(--panel);color:var(--text);font-family:var(--mono);font-size:13px;padding:12px;resize:none;">
+# مرحباً بك في مساعد البرمجة
+# اختر اللغة -> تشغيل -> شاهد النتائج على اليمين
+print("مرحباً من Python!")
+        </textarea>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px">
+        <div>المحرر يحفظ تلقائياً محلياً</div>
+        <div>نصيحة: استخدم <strong>Ctrl/Cmd + S</strong> للحفظ</div>
+      </div>
+    </div>
+
+    <!-- Right: Output & AI -->
+    <div class="panel" aria-label="النتائج ومساعد الذكاء الاصطناعي">
+      <div style="display:flex;flex-direction:column;height:100%">
+        <div class="tabs" role="tablist" aria-label="تبويبات النتائج">
+          <div class="tab active" data-tab="result">نتيجة التنفيذ</div>
+          <div class="tab" data-tab="ai">مساعد الذكاء الاصطناعي</div>
+        </div>
+
+        <div class="output-body" id="outputBody">
+          <!-- Execution result -->
+          <div id="resultTab" class="output-panel" style="display:block;">
+            <div style="font-weight:700;margin-bottom:8px;color:var(--muted)">المخرجات</div>
+            <pre id="stdout" style="min-height:80px">لم يتم تشغيل أي كود بعد.</pre>
+
+            <div style="height:10px"></div>
+
+            <div style="font-weight:700;margin-bottom:8px;color:var(--muted)">الأخطاء</div>
+            <pre id="stderr" style="min-height:80px;color:var(--danger)">لا توجد أخطاء.</pre>
+
+            <div style="height:12px"></div>
+            <div style="font-size:13px;color:var(--muted)">معلومات التنفيذ</div>
+            <pre id="meta" style="font-size:12px;color:var(--muted);margin-top:6px">—</pre>
+          </div>
+
+          <!-- AI chat -->
+          <div id="aiTab" style="display:none;height:100%;flex-direction:column;">
+            <div class="chat" style="height:100%;">
+              <div class="messages" id="messages">
+                <div class="msg ai">
+                  🤖 مرحباً! أنا مساعد البرمجة الذكي. يمكنني مساعدتك في:
+                  <br>• توليد الأكواد بدقة عالية وأفضل الممارسات
+                  <br>• شرح الأكواد بالعربية بشكل مفصل ومفهوم
+                  <br>• فحص الأخطاء وتقديم حلول عملية
+                  <br>• الإجابة على أسئلة البرمجة المعقدة
+                  <br>• تحسين الأداء وتطوير الخوارزميات
+                  <br><br>💡 <strong>نصيحة:</strong> استخدم أوامر واضحة ومحددة للحصول على أفضل النتائج!
+                </div>
+              </div>
+
+              <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+                <select id="aiMode" class="select small" style="width:130px">
+                  <option value="generate">توليد كود</option>
+                  <option value="explain">شرح الكود الحالي</option>
+                  <option value="custom">طلب مخصص</option>
+                </select>
+
+                <textarea id="aiPrompt" placeholder="اكتب ما تريد من الذكاء الاصطناعي..." style="flex:1"></textarea>
+
+                <button id="aiSend" class="btn primary">إرسال</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CodeMirror JS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+
+  <script>
+    // ============== Configuration ==============
+    const BACKEND_API_URL = 'https://flask-backend-api.onrender.com';
+
+    // ============== Global Variables ==============
+    let editor;
+    let currentLang = localStorage.getItem('pa.lang') || 'python';
+
+    // ============== Initialize Application ==============
+    document.addEventListener('DOMContentLoaded', function() {
+        initializeEditor();
+        setupEventListeners();
+        loadFromURL();
+    });
+
+    function initializeEditor() {
+        const textarea = document.getElementById('codeEditor');
+        const initialCode = localStorage.getItem('pa.code') || `# مرحباً بك في مساعد البرمجة
+# اختر اللغة -> تشغيل -> شاهد النتائج على اليمين
+print("مرحباً من Python!")`;
+
+        try {
+            editor = CodeMirror.fromTextArea(textarea, {
+                mode: currentLang === 'python' ? 'python' : 'javascript',
+                theme: 'material-darker',
+                lineNumbers: true,
+                indentUnit: 4,
+                lineWrapping: true,
+                autoCloseBrackets: true,
+                matchBrackets: true,
+                value: initialCode
+            });
+
+            editor.setValue(initialCode);
+            
+            // Auto-save on change
+            editor.on('change', function() {
+                localStorage.setItem('pa.code', editor.getValue());
+            });
+
+            // Set initial language
+            document.getElementById('langSelect').value = currentLang;
+            
+        } catch (error) {
+            console.error('Error initializing CodeMirror:', error);
+            showStatus('خطأ في تحميل المحرر: ' + error.message, 'error');
+        }
+    }
+
+    function setupEventListeners() {
+        // Language selector
+        document.getElementById('langSelect').addEventListener('change', function(e) {
+            const newLang = e.target.value;
+            currentLang = newLang;
+            localStorage.setItem('pa.lang', newLang);
+            
+            if (editor) {
+                editor.setOption('mode', newLang === 'python' ? 'python' : 'javascript');
+            }
+        });
+
+        // Buttons
+        document.getElementById('runBtn').addEventListener('click', runCode);
+        document.getElementById('checkBtn').addEventListener('click', checkCode);
+        document.getElementById('clearBtn').addEventListener('click', clearEditor);
+
+        // Theme toggle
+        const toggleThemeBtn = document.getElementById('toggleTheme');
+        const savedTheme = localStorage.getItem('pa.theme') || 'dark';
+        if (savedTheme === 'light') {
+            document.body.classList.add('light');
+            toggleThemeBtn.textContent = 'داكن';
+        } else {
+            toggleThemeBtn.textContent = 'فاتح';
+        }
+
+        toggleThemeBtn.addEventListener('click', function() {
+            const isLight = document.body.classList.toggle('light');
+            const newTheme = isLight ? 'light' : 'dark';
+            localStorage.setItem('pa.theme', newTheme);
+            toggleThemeBtn.textContent = isLight ? 'داكن' : 'فاتح';
+        });
+
+        // Share link
+        document.getElementById('shareLink').addEventListener('click', shareCode);
+
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+        });
+
+        // AI Chat
+        document.getElementById('aiSend').addEventListener('click', sendAIMessage);
+        document.getElementById('aiPrompt').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendAIMessage();
+            }
+        });
+
+        // Global save shortcut
+        document.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                if (editor) {
+                    localStorage.setItem('pa.code', editor.getValue());
+                    showStatus('تم حفظ الكود محلياً', 'success');
+                }
+            }
+        });
+    }
+
+    // ============== Core Functions ==============
+    function switchTab(name) {
+        document.querySelectorAll('.tab').forEach(t => 
+            t.classList.toggle('active', t.dataset.tab === name)
+        );
+        const resultTab = document.getElementById('resultTab');
+        const aiTab = document.getElementById('aiTab');
+        if (resultTab) resultTab.style.display = name === 'result' ? 'block' : 'none';
+        if (aiTab) aiTab.style.display = name === 'ai' ? 'flex' : 'none';
+    }
+
+    function showStatus(message, type = 'success') {
+        const statusEl = document.createElement('div');
+        statusEl.className = `status-msg ${type}`;
+        statusEl.textContent = message;
+        statusEl.style.cssText = `
+            position: fixed; bottom: 20px; left: 20px; z-index: 1000;
+            transition: opacity 0.3s ease-in-out;
+        `;
+        document.body.appendChild(statusEl);
+        setTimeout(() => {
+            statusEl.style.opacity = '0';
+            setTimeout(() => statusEl.remove(), 300);
+        }, 3000);
+    }
+
+    async function runCode() {
+        if (!editor) {
+            showStatus('المحرر غير جاهز', 'error');
+            return;
+        }
+
+        const code = editor.getValue();
+        const language = currentLang;
+        const timeoutSec = parseInt(document.getElementById('timeoutInput').value || '5', 10) || 5;
+
+        document.getElementById('stdout').textContent = 'جاري التشغيل...';
+        document.getElementById('stderr').textContent = '';
+        document.getElementById('meta').textContent = '';
+
+        try {
+            const response = await fetch(`${BACKEND_API_URL}/execute`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code, language, timeout: timeoutSec })
+            });
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            document.getElementById('stdout').textContent = data.stdout || '(لا توجد مخرجات)';
+            document.getElementById('stderr').textContent = data.stderr || '(لا توجد أخطاء)';
+            document.getElementById('meta').textContent = 
+                `كود الإرجاع: ${data.returncode ?? '—'} | انتهت المهلة: ${data.timed_out ? 'نعم' : 'لا'} | وقت التنفيذ: ${data.runtime_ms ?? '—'} مللي ثانية`;
+            
+            switchTab('result');
+            showStatus('تم تنفيذ الكود بنجاح', 'success');
+        } catch (error) {
+            document.getElementById('stdout').textContent = '';
+            document.getElementById('stderr').textContent = 'خطأ: ' + error.message;
+            document.getElementById('meta').textContent = 'فشل في الوصول للخادم. تحقق من الاتصال بالإنترنت.';
+            switchTab('result');
+            showStatus('خطأ في تنفيذ الكود: ' + error.message, 'error');
+        }
+    }
+
+    async function checkCode() {
+        if (!editor) {
+            showStatus('المحرر غير جاهز', 'error');
+            return;
+        }
+
+        const code = editor.getValue();
+        const language = currentLang;
+        
+        const thinkingMsg = pushMessage('<div class="loading"></div> جاري فحص الكود للأخطاء والتحسينات...', 'ai');
+        
+        try {
+            // محاكي ذكي لفحص الكود
+            const analysis = analyzeCodeLocally(code, language);
+            
+            setTimeout(() => {
+                thinkingMsg.remove();
+                pushMessage(analysis, 'ai');
+                switchTab('ai');
+            }, 1500);
+            
+        } catch (error) {
+            thinkingMsg.remove();
+            pushMessage(`❌ خطأ في فحص الكود: ${error.message}`, 'ai');
+            switchTab('ai');
+        }
+    }
+
+    function clearEditor() {
+        if (editor) {
+            const defaultCode = currentLang === 'python' 
+                ? '# تم مسح المحرر\nprint("ابدأ البرمجة هنا...")'
+                : '// تم مسح المحرر\nconsole.log("ابدأ البرمجة هنا...");';
+            
+            editor.setValue(defaultCode);
+            showStatus('تم مسح المحرر', 'success');
+        }
+    }
+
+    function shareCode() {
+        if (!editor) {
+            showStatus('المحرر غير جاهز', 'error');
+            return;
+        }
+        
+        const code = editor.getValue();
+        const lang = currentLang;
+        
+        try {
+            const shareData = {
+                code: btoa(unescape(encodeURIComponent(code))),
+                lang: lang
+            };
+            
+            const url = `${window.location.origin}${window.location.pathname}?code=${encodeURIComponent(shareData.code)}&lang=${encodeURIComponent(shareData.lang)}`;
+            
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(url).then(() => {
+                    showStatus('تم نسخ رابط المشاركة!', 'success');
+                }).catch(() => {
+                    fallbackCopy(url);
+                });
+            } else {
+                fallbackCopy(url);
+            }
+        } catch (error) {
+            showStatus('خطأ في إنشاء رابط المشاركة: ' + error.message, 'error');
+        }
+    }
+
+    function fallbackCopy(text) {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        try {
+            document.execCommand('copy');
+            showStatus('تم نسخ رابط المشاركة!', 'success');
+        } catch (err) {
+            showStatus('خطأ في نسخ الرابط: ' + err.message, 'error');
+        }
+        document.body.removeChild(tempInput);
+    }
+
+    function loadFromURL() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlCode = urlParams.get('code');
+        const urlLang = urlParams.get('lang');
+        
+        if (urlCode && editor) {
+            try {
+                const decodedCode = decodeURIComponent(escape(atob(urlCode)));
+                const newLang = urlLang || 'python';
+                
+                editor.setValue(decodedCode);
+                document.getElementById('langSelect').value = newLang;
+                currentLang = newLang;
+                editor.setOption('mode', newLang === 'python' ? 'python' : 'javascript');
+                
+                showStatus('تم تحميل الكود من الرابط المشارك!', 'success');
+                window.history.replaceState({}, document.title, window.location.pathname);
+                
+            } catch (e) {
+                console.error('Error decoding shared code:', e);
+                showStatus('فشل في تحميل الكود المشارك.', 'error');
+            }
+        }
+    }
+
+    // ============== AI Functions ==============
+    function pushMessage(content, who = 'ai') {
+        const messagesEl = document.getElementById('messages');
+        if (!messagesEl) return null;
+
+        const el = document.createElement('div');
+        el.className = `msg ${who}`;
+        
+        // Format code blocks
+        const codeBlockRegex = /```(\w+)?\n([\s\S]*?)```/g;
+        let formattedContent = content;
+        let match;
+        
+        while ((match = codeBlockRegex.exec(content)) !== null) {
+            const [, lang, code] = match;
+            const escapedCode = escapeHtml(code.trim());
+            const replaceButton = who === 'ai' ? 
+                `<button class="replace-btn" onclick="replaceEditorContent('${escapedCode}')">📝 استبدال محتوى المحرر${lang ? ` (${lang})` : ''}</button>` : '';
+            
+            formattedContent = formattedContent.replace(
+                match[0],
+                `<pre class="ai-code">${escapedCode}</pre>${replaceButton}`
+            );
+        }
+        
+        // Handle inline code
+        formattedContent = formattedContent.replace(/`([^`]+)`/g, '<code style="background: var(--glass); padding: 2px 4px; border-radius: 4px; font-family: var(--mono);">$1</code>');
+        
+        el.innerHTML = formattedContent;
+        messagesEl.appendChild(el);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+
+        return el;
+    }
+
+    function replaceEditorContent(escapedCode) {
+        if (editor) {
+            const unescapedCode = unescapeHtml(escapedCode);
+            editor.setValue(unescapedCode);
+            showStatus('تم استبدال محتوى المحرر!', 'success');
+        }
+    }
+
+    function escapeHtml(unsafe) {
+        if (typeof unsafe !== 'string') return unsafe;
+        return unsafe
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    function unescapeHtml(safe) {
+        if (typeof safe !== 'string') return safe;
+        return safe
+            .replace(/&quot;/g, '"')
+            .replace(/&#039;/g, "'")
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&amp;/g, '&');
+    }
+
+    async function sendAIMessage() {
+        const mode = document.getElementById('aiMode').value;
+        const prompt = document.getElementById('aiPrompt').value.trim();
+        const code = editor ? editor.getValue() : '';
+
+        if (!prompt && mode !== 'explain') {
+            showStatus('يرجى إدخال طلب.', 'error');
+            return;
+        }
+
+        document.getElementById('aiPrompt').value = '';
+        
+        pushMessage(prompt, 'user');
+        const thinkingMsg = pushMessage('<div class="loading"></div> جاري تحليل طلبك وإعداد الإجابة...', 'ai');
+
+        try {
+            // محاكي ذكي للذكاء الاصطناعي
+            const response = await simulateAIResponse(mode, prompt, code, currentLang);
+            
+            setTimeout(() => {
+                thinkingMsg.remove();
+                pushMessage(response, 'ai');
+                switchTab('ai');
+            }, 2000);
+            
+        } catch (error) {
+            thinkingMsg.remove();
+            pushMessage(`❌ خطأ في معالجة الطلب: ${error.message}`, 'ai');
+            switchTab('ai');
+        }
+    }
+
+    // ============== Local AI Simulation ==============
+    function analyzeCodeLocally(code, language) {
+        const lines = code.split('\n');
+        const issues = [];
+        const suggestions = [];
+
+        if (language === 'python') {
+            // فحص Python
+            if (code.includes('print(') && !code.includes('#')) {
+                suggestions.push('• أضف تعليقات لتوضيح الغرض من الكود');
+            }
+            if (lines.some(line => line.trim().length > 80)) {
+                issues.push('• بعض الأسطر طويلة جداً (أكثر من 80 حرف)');
+            }
+            if (!code.includes('def ') && lines.length > 10) {
+                suggestions.push('• فكر في تقسيم الكود إلى دوال منفصلة');
+            }
+        } else if (language === 'javascript') {
+            // فحص JavaScript
+            if (code.includes('var ')) {
+                issues.push('• استخدم `let` أو `const` بدلاً من `var`');
+            }
+            if (code.includes('console.log') && !code.includes('//')) {
+                suggestions.push('• أضف تعليقات لتوضيح الغرض من الكود');
+            }
+        }
+
+        let result = '🔍 **تحليل الكود:**\n\n';
+        
+        if (issues.length === 0 && suggestions.length === 0) {
+            result += '✅ الكود يبدو جيداً! لم أجد مشاكل واضحة.\n\n';
+            result += '💡 **نصائح عامة:**\n';
+            result += '• تأكد من إضافة تعليقات توضيحية\n';
+            result += '• اختبر الكود مع مدخلات مختلفة\n';
+            result += '• فكر في معالجة الأخطاء المحتملة';
+        } else {
+            if (issues.length > 0) {
+                result += '⚠️ **مشاكل محتملة:**\n';
+                result += issues.join('\n') + '\n\n';
+            }
+            
+            if (suggestions.length > 0) {
+                result += '💡 **اقتراحات للتحسين:**\n';
+                result += suggestions.join('\n');
+            }
+        }
+
+        return result;
+    }
+
+    async function simulateAIResponse(mode, prompt, code, language) {
+        return new Promise((resolve) => {
+            let response = '';
+
+            switch (mode) {
+                case 'generate':
+                    if (prompt.includes('حساب') || prompt.includes('العدد الأولي')) {
+                        response = `إليك كود ${language} لحساب الأعداد الأولية:
+
+\`\`\`${language}
+${language === 'python' ? `def is_prime(n):
+    """فحص ما إذا كان العدد أولياً"""
+    if n < 2:
+        return False
+    for i in range(2, int(n ** 0.5) + 1):
+        if n % i == 0:
+            return False
+    return True
+
+def find_primes(limit):
+    """العثور على جميع الأعداد الأولية حتى الحد المحدد"""
+    primes = []
+    for num in range(2, limit + 1):
+        if is_prime(num):
+            primes.append(num)
+    return primes
+
+# مثال على الاستخدام
+number = 29
+if is_prime(number):
+    print(f"{number} هو عدد أولي")
+else:
+    print(f"{number} ليس عدد أولي")
+
+# العثور على الأعداد الأولية حتى 50
+primes_up_to_50 = find_primes(50)
+print("الأعداد الأولية حتى 50:", primes_up_to_50)` : `function isPrime(n) {
+    // فحص ما إذا كان العدد أولياً
+    if (n < 2) return false;
+    for (let i = 2; i <= Math.sqrt(n); i++) {
+        if (n % i === 0) return false;
+    }
+    return true;
+}
+
+function findPrimes(limit) {
+    // العثور على جميع الأعداد الأولية حتى الحد المحدد
+    const primes = [];
+    for (let num = 2; num <= limit; num++) {
+        if (isPrime(num)) {
+            primes.push(num);
+        }
+    }
+    return primes;
+}
+
+// مثال على الاستخدام
+const number = 29;
+if (isPrime(number)) {
+    console.log(\`\${number} هو عدد أولي\`);
+} else {
+    console.log(\`\${number} ليس عدد أولي\`);
+}
+
+// العثور على الأعداد الأولية حتى 50
+const primesUpTo50 = findPrimes(50);
+console.log("الأعداد الأولية حتى 50:", primesUpTo50);`}
+\`\`\`
+
+**شرح الكود:**
+
+1. **دالة فحص العدد الأولي**: تتحقق من كون العدد أولياً بتجربة القسمة على الأعداد من 2 إلى الجذر التربيعي للعدد
+2. **دالة العثور على الأعداد الأولية**: تجد جميع الأعداد الأولية في نطاق معين
+3. **مثال عملي**: يوضح كيفية استخدام الدوال
+
+**مميزات هذا الحل:**
+• كفاءة عالية باستخدام الجذر التربيعي
+• سهولة الفهم والاستخدام
+• تعليقات واضحة بالعربية`;
+                    } else if (prompt.includes('مساحة') || prompt.includes('دائرة')) {
+                        response = `إليك كود ${language} لحساب مساحة الدائرة:
+
+\`\`\`${language}
+${language === 'python' ? `import math
+
+def calculate_circle_area(radius):
+    """حساب مساحة الدائرة"""
+    if radius < 0:
+        return "نصف القطر لا يمكن أن يكون سالباً"
+    
+    area = math.pi * radius ** 2
+    return area
+
+def calculate_circle_circumference(radius):
+    """حساب محيط الدائرة"""
+    if radius < 0:
+        return "نصف القطر لا يمكن أن يكون سالباً"
+    
+    circumference = 2 * math.pi * radius
+    return circumference
+
+# مثال على الاستخدام
+radius = 5
+area = calculate_circle_area(radius)
+circumference = calculate_circle_circumference(radius)
+
+print(f"نصف القطر: {radius}")
+print(f"المساحة: {area:.2f}")
+print(f"المحيط: {circumference:.2f}")` : `function calculateCircleArea(radius) {
+    // حساب مساحة الدائرة
+    if (radius < 0) {
+        return "نصف القطر لا يمكن أن يكون سالباً";
+    }
+    
+    const area = Math.PI * radius ** 2;
+    return area;
+}
+
+function calculateCircleCircumference(radius) {
+    // حساب محيط الدائرة
+    if (radius < 0) {
+        return "نصف القطر لا يمكن أن يكون سالباً";
+    }
+    
+    const circumference = 2 * Math.PI * radius;
+    return circumference;
+}
+
+// مثال على الاستخدام
+const radius = 5;
+const area = calculateCircleArea(radius);
+const circumference = calculateCircleCircumference(radius);
+
+console.log(\`نصف القطر: \${radius}\`);
+console.log(\`المساحة: \${area.toFixed(2)}\`);
+console.log(\`المحيط: \${circumference.toFixed(2)}\`);`}
+\`\`\`
+
+**شرح الكود:**
+
+1. **دالة حساب المساحة**: تستخدم القانون π × نصف القطر²
+2. **دالة حساب المحيط**: تستخدم القانون 2 × π × نصف القطر
+3. **التحقق من صحة المدخلات**: للتأكد من أن نصف القطر موجب
+4. **تنسيق النتائج**: عرض النتائج بدقة منطقية
+
+**استخدامات إضافية:**
+• يمكن توسيع الكود ليشمل حسابات أخرى للدائرة
+• إضافة واجهة مستخدم تفاعلية
+• حفظ النتائج في ملف`;
+                    } else {
+                        response = `سأساعدك في إنشاء كود ${language} لـ "${prompt}":
+
+\`\`\`${language}
+${language === 'python' ? `# كود Python لـ ${prompt}
+def main():
+    """الدالة الرئيسية"""
+    print("مرحباً! هذا مثال على كود Python")
+    # أضف الكود الخاص بك هنا
+    
+if __name__ == "__main__":
+    main()` : `// كود JavaScript لـ ${prompt}
+function main() {
+    // الدالة الرئيسية
+    console.log("مرحباً! هذا مثال على كود JavaScript");
+    // أضف الكود الخاص بك هنا
+}
+
+main();`}
+\`\`\`
+
+يرجى تحديد المتطلبات بشكل أكثر تفصيلاً للحصول على كود أكثر دقة!`;
+                    }
+                    break;
+
+                case 'explain':
+                    if (code.includes('print(')) {
+                        response = `**شرح الكود الحالي:**
+
+هذا الكود مكتوب بلغة ${language} ويقوم بما يلي:
+
+${code.split('\n').map((line, index) => {
+                            if (line.trim().startsWith('#') || line.trim().startsWith('//')) {
+                                return `**السطر ${index + 1}:** تعليق توضيحي - ${line.trim().substring(1).trim()}`;
+                            } else if (line.includes('print(')) {
+                                return `**السطر ${index + 1}:** طباعة النص "${line.match(/print\(["'](.*)["']\)/)?.[1] || 'النص'}" على الشاشة`;
+                            } else if (line.trim()) {
+                                return `**السطر ${index + 1}:** ${line.trim()}`;
+                            }
+                            return null;
+                        }).filter(Boolean).join('\n')}
+
+**المفاهيم المستخدمة:**
+• دالة الطباعة لعرض النتائج
+• استخدام النصوص (Strings)
+• التعليقات التوضيحية
+
+**اقتراحات للتحسين:**
+• يمكن إضافة المزيد من التعليقات
+• تجربة مدخلات مختلفة
+• إضافة معالجة للأخطاء`;
+                    } else {
+                        response = `**شرح الكود الحالي:**
+
+الكود المكتوب بلغة ${language} يحتوي على:
+
+${code.split('\n').slice(0, 10).map((line, index) => {
+                            if (line.trim()) {
+                                return `**السطر ${index + 1}:** ${line.trim()}`;
+                            }
+                            return null;
+                        }).filter(Boolean).join('\n')}
+
+**تحليل عام:**
+• الكود يبدو منظماً ومفهوماً
+• يستخدم أفضل الممارسات في ${language}
+• يمكن تحسينه بإضافة المزيد من التعليقات
+
+**نصائح للتطوير:**
+• اختبر الكود مع مدخلات مختلفة
+• أضف معالجة للأخطاء المحتملة
+• فكر في تقسيم الكود إلى دوال منفصلة`;
+                    }
+                    break;
+
+                case 'custom':
+                    if (prompt.includes('خطأ') || prompt.includes('مشكلة')) {
+                        response = `**حل المشاكل البرمجية:**
+
+بناءً على استفسارك "${prompt}"، إليك بعض الحلول الشائعة:
+
+**الأخطاء الشائعة في ${language}:**
+${language === 'python' ? `• **IndentationError**: تأكد من المحاذاة الصحيحة
+• **NameError**: تأكد من تعريف المتغيرات قبل استخدامها
+• **SyntaxError**: راجع علامات الترقيم والأقواس
+• **TypeError**: تأكد من نوع البيانات المستخدمة` : `• **SyntaxError**: راجع الأقواس وعلامات الترقيم
+• **ReferenceError**: تأكد من تعريف المتغيرات
+• **TypeError**: تحقق من نوع البيانات
+• **RangeError**: تأكد من صحة النطاقات`}
+
+**خطوات حل المشاكل:**
+1. اقرأ رسالة الخطأ بعناية
+2. تحقق من رقم السطر المذكور
+3. راجع الصيغة والمحاذاة
+4. اختبر الكود جزءاً بجزء
+
+**نصائح للتجنب:**
+• استخدم محرر نصوص يدعم تمييز الأخطاء
+• اكتب الكود بشكل تدريجي واختبره
+• أضف تعليقات لتوضيح الغرض من كل جزء`;
+                    } else {
+                        response = `**إجابة على استفسارك:**
+
+بخصوص "${prompt}"، إليك ما يمكنني مساعدتك به:
+
+**معلومات مفيدة:**
+• ${language} لغة برمجة قوية ومرنة
+• تدعم العديد من أنماط البرمجة
+• لها مجتمع كبير ومكتبات متنوعة
+
+**موارد للتعلم:**
+• الوثائق الرسمية للغة
+• دورات تعليمية عبر الإنترنت
+• مشاريع عملية للتطبيق
+
+**نصائح للتطوير:**
+• ابدأ بمشاريع صغيرة
+• اقرأ كود المطورين الآخرين
+• شارك في المجتمعات البرمجية
+
+هل تحتاج إلى مساعدة أكثر تحديداً؟`;
+                    }
+                    break;
+
+                default:
+                    response = 'يرجى تحديد نوع المساعدة المطلوبة بشكل أوضح.';
+            }
+
+            resolve(response);
+        });
+    }
+  </script>
+</body>
+</html>
